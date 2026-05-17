@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ABOROBA - Healthy Meals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+    /* --- 1. المتغيرات والجذور الموحدة (Variables & Root) --- */
+    :root {
+      --color-green-500: #4CAF50;
+      --color-green-600: #388E3C;
+      --color-orange-500: #FF7700;
+      --color-orange-400: #FF9933;
+      --color-gray-900: #1a202c;
+      --color-gray-700: #4a5568;
+      --color-gray-500: #718096;
+      --color-gray-100: #f7fafc;
+      --color-surface: #FFFFFF;
+      --color-bg: #F5F7FA;
+      --color-brand: var(--color-orange-500);
+      --color-brand-soft: rgba(255, 119, 0, 0.08);
+      --color-text-main: var(--color-gray-900);
+      --color-text-muted: var(--color-gray-700);
+      --color-border-subtle: #e2e8f0;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 8px 30px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 18px 45px rgba(15, 23, 42, 0.14);
+      --space-1: 0.5rem;
+      --space-2: 1rem;
+      --space-3: 1.5rem;
+      --space-4: 2rem;
+      --space-5: 3rem;
+      --space-6: 4rem;
+      --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* --- 2. التنسيقات العامة للموقع (Global Styles) --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #ffffff 0%, #f5f7fa 55%, #edf2f7 100%);
+      color: var(--color-text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    
+    html[dir="rtl"] body {
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+    }
+
+    /* قلب اتجاه السهم تلقائياً عند تحويل الموقع للغة العربية */
+    html[dir="rtl"] .arrow-icon {
+      transform: scaleX(-1);
+    }
+
+    /* التحكم بإظهار وإخفاء المحتوى بناءً على اللغة النشطة */
+    .lang-content {
+      display: none;
+    }
+    .lang-content.active {
+      display: flex;
+    }
+    /* للهيرو الحاوية تأخذ block بدلاً من flex لتنسيق الأقسام العمودية */
+    section.lang-content.active {
+      display: block;
+    }
+
+    /* --- الهيدر (Header) --- */
+    .main-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1050;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-soft);
+      padding: var(--space-2) var(--space-4);
+    }
+
+    .header-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      text-decoration: none;
+    }
+    .logo-text {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-brand);
+    }
+    .logo-img {
+      width: 35px;
+      height: 35px;
+    }
+
+    .nav-actions {
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .btn-lang {
+      background: var(--color-gray-100);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border-subtle);
+      padding: 10px var(--space-3);
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: var(--transition-fast);
+    }
+    .btn-lang:hover {
+      background: var(--color-border-subtle);
+    }
+
+    .btn-order {
+      background: var(--color-brand);
+      color: #fff;
+      border: none;
+      padding: 10px var(--space-4);
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+    .btn-order:hover {
+      background: var(--color-orange-400);
+      transform: translateY(-2px);
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: var(--space-1);
+    }
+
+    /* القائمة المنسدلة للجوال - مخفية تماماً على الحاسوب */
+    .dropdown-menu {
+      display: none !important;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border-subtle);
+      padding: var(--space-3);
+      box-shadow: var(--shadow-soft);
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    /* --- 4. الهيرو (Hero Section) --- */
+    .hero-wrapper {
+      position: relative;
+      height: 100vh;
+      min-height: 650px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #fff;
+      text-align: center;
+      padding-top: 80px;
+    }
+
+    .hero-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+    .hero-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.75));
+      z-index: 2;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      max-width: 800px;
+      padding: 0 var(--space-3);
+      margin: 0 auto;
+    }
+
+    .badge-location {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem;
+      margin-bottom: var(--space-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-title {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: var(--space-2);
+      line-height: 1.3;
+    }
+    .hero-title span {
+      color: var(--color-orange-400);
+    }
+
+    .hero-desc {
+      font-size: 1.2rem;
+      color: rgba(255, 255, 255, 0.9);
+      margin-bottom: var(--space-4);
+      max-width: 650px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-hero-order {
+      background: var(--color-brand);
+      color: #fff;
+      border: none;
+      padding: 14px var(--space-5);
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+    .btn-hero-order:hover {
+      background: var(--color-orange-400);
+    }
+    .btn-hero-subs {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 14px var(--space-5);
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(5px);
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+    .btn-hero-subs:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .hero-features {
+      display: flex;
+      gap: var(--space-4);
+      justify-content: center;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    /* --- 5. قسم اكتشف أبو روبا (Discover Section) --- */
+    .discover-section {
+      background: #ffffff;
+      padding: var(--space-6) 0;
+      width: 100%;
+    }
+
+    .discover-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--space-3);
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      min-height: 520px;
+    }
+
+    html[dir="rtl"] .discover-container {
+      flex-direction: row-reverse !important;
+    }
+    html[dir="ltr"] .discover-container {
+      flex-direction: row !important;
+    }
+
+    .discover-text-col {
+      flex: 0 0 50%;
+      display: none !important; 
+    }
+
+    .discover-text-col.lang-content.active {
+      display: flex !important;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    html[dir="rtl"] .discover-text-col {
+      text-align: right;
+    }
+    html[dir="ltr"] .discover-text-col {
+      text-align: left;
+    }
+
+    .discover-image-col {
+      flex: 0 0 50%;
+      display: flex;
+      align-items: center;
+    }
+
+    html[dir="rtl"] .discover-image-col {
+      justify-content: flex-start;
+    }
+    html[dir="ltr"] .discover-image-col {
+      justify-content: flex-end;
+    }
+
+    .discover-img-wrapper {
+      width: 100%;
+      max-width: 440px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+      aspect-ratio: 4 / 5;
+    }
+
+    .discover-img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .discover-header {
+      margin-bottom: var(--space-3);
+    }
+
+    .discover-main-title {
+      font-size: clamp(1.8rem, 3vw, 2.1rem);
+      font-weight: 700;
+      color: var(--color-gray-900);
+      margin-bottom: 0.4rem;
+    }
+
+    .discover-sub-title {
+      font-size: 0.95rem;
+      color: var(--color-gray-500);
+      font-weight: 500;
+    }
+
+    .discover-blocks {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+
+    .discover-block-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .discover-block-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--color-green-500);
+    }
+
+    .discover-block-p {
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: var(--color-gray-700);
+    }
+
+    .discover-cta-wrapper {
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .btn-discover-more {
+      background: var(--color-brand);
+      color: #fff;
+      border: none;
+      padding: 11px var(--space-4);
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      box-shadow: 0 4px 15px rgba(255, 119, 0, 0.25);
+      transition: var(--transition-fast);
+    }
+
+    .btn-discover-more:hover {
+      background: var(--color-orange-400);
+      transform: translateY(-2px);
+    }
+
+
+
+    /* --- 6. قسم باقاتنا (Packages Section) --- */
+    .packages-section {
+      background: #f8fafc;
+      padding: var(--space-6) 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-5);
+    }
+
+    /* دمج كلاسات الهيدر للقسمين وضبط محاذاة النص والـ Toggle للغات */
+    .packages-header,
+    .section-title-wrapper {
+      text-align: center;
+      max-width: 600px;
+      padding: 0 var(--space-3);
+      display: none !important;
+    }
+
+    /* تفعيل ظهور الهيدر للغتين في القسمين */
+    .packages-header.lang-content.active,
+    .section-title-wrapper.lang-content.active,
+    .package-card-content.lang-content.active {
+      display: block !important;
+    }
+
+    /* دمج تنسيق العنوان الرئيسي للقسمين (بما في ذلك الخط البرتقالي السفلي) */
+    .packages-main-title,
+    .section-main-title {
+      font-size: clamp(1.8rem, 3vw, 2.2rem);
+      font-weight: 800;
+      color: var(--color-gray-900);
+      margin-bottom: 0.6rem;
+      position: relative;
+      display: inline-block;
+    }
+
+    .packages-main-title::after,
+    .section-main-title::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 45px;
+      height: 4px;
+      background: var(--color-brand, #ff7700);
+      border-radius: var(--radius-pill, 2px);
+    }
+
+    /* دمج تنسيق النص الفرعي للقسمين */
+    .packages-sub-title,
+    .section-sub-title {
+      font-size: 0.98rem;
+      color: var(--color-gray-500);
+      font-weight: 500;
+      margin-top: 0.8rem;
+    }
+
+    .packages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      width: 100%;
+      max-width: 1200px;
+      padding: 0 var(--space-4);
+      box-sizing: border-box;
+    }
+
+    .package-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: var(--space-5) var(--space-4);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border: 1px solid rgba(0, 0, 0, 0.01);
+    }
+
+    .package-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06);
+    }
+
+    .package-icon-wrapper {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-4);
+    }
+
+    .icon-green { background-color: #e8f5e9; color: #4caf50; }
+    .icon-orange { background-color: #fff3e0; color: #ff9800; }
+    .icon-blue { background-color: #f0f4f8; color: #607d8b; }
+
+    .package-card-content {
+      display: none !important;
+      width: 100%;
+    }
+
+    .package-card-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--color-gray-900, #1e293b);
+      margin-bottom: var(--space-2);
+    }
+
+    .package-card-desc {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--color-gray-600, #64748b);
+      font-weight: 400;
+    }
+
+    /* --- 7. قسم لماذا أبو روبا (Why ABOROBA) --- */
+    .why-ABOROBA-section {
+      background: var(--color-surface);
+      padding: var(--space-6) 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-5);
+    }
+
+    .why-ABOROBA-grid {
+      display: none !important;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      width: 100%;
+      max-width: 1200px;
+      padding: 0 var(--space-4);
+    }
+
+    .why-ABOROBA-grid.lang-content.active {
+      display: grid !important;
+    }
+
+    .feature-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: var(--space-5) var(--space-4);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--color-border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .feature-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-3);
+    }
+
+    .feature-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--color-gray-900);
+      margin-bottom: var(--space-2);
+    }
+
+    .feature-desc {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--color-gray-700);
+    }
+
+    
+/* --- 8. أقسام طرق الطلب والتواصل الاجتماعي (Order & Social) --- */
+    .order-methods-section,
+    .social-media-section {
+      width: 100%;
+      box-sizing: border-box;
+      background-color: #fcfcfc;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ضبط العناوين الرئيسية لتختفي وتظهر حسب اللغة */
+    .social-main-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #111827;
+      margin: 0 0 10px 0;
+      position: relative;
+      display: inline-block;
+      padding-bottom: 12px;
+      text-align: center !important;
+    }
+
+    /* إخفاء عناصر اللغات بشكل افتراضي داخل هذا القسم */
+    .order-methods-section .lang-content,
+    .social-media-section .lang-content {
+      display: none !important;
+    }
+
+    /* إظهار العناصر النشطة فقط بحسب لغة الموقع الحالية */
+    .order-methods-section .lang-content.active,
+    .social-media-section .lang-content.active {
+      display: block !important;
+    }
+
+    /* إظهار شبكة الكروت النشطة كـ Flex */
+    .order-grid.lang-content.active {
+      display: flex !important;
+    }
+
+    .social-main-title::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      width: 50px;
+      height: 3px;
+      background-color: #ff7a00;
+      border-radius: 2px;
+    }
+
+    .order-grid {
+      display: none !important; /* مخفي افتراضياً ويظهر عبر كلاس active */
+      justify-content: center !important;
+      align-items: stretch;
+      gap: 30px;
+      max-width: 1140px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .order-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+      padding: 40px 30px;
+      width: 340px;
+      min-height: 280px;
+      text-align: center !important;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      box-sizing: border-box;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .order-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06);
+    }
+
+    .order-card-title {
+      font-size: 1.2rem;
+      color: #111827;
+      font-weight: 700;
+      margin: 0 0 20px 0;
+      text-align: center !important;
+    }
+
+    .order-card-desc {
+      font-size: 0.9rem;
+      color: #8c9196;
+      margin: 20px 0 0 0;
+      text-align: center !important;
+    }
+
+    .order-card-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100px;
+    }
+
+    .restaurant-logo {
+      max-height: 90px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .app-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-badge {
+      display: block;
+      width: 140px;
+      transition: opacity 0.2s ease;
+    }
+
+    .app-badge img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .contact-icons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+      height: 60px;
+    }
+
+    .contact-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.2s ease;
+    }
+
+    .contact-icon.icon-whatsapp { color: #25D366; background-color: #e8f9ee; }
+    .contact-icon.icon-phone { color: #111827; background-color: #f3f4f6; }
+
+    .contact-icon svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    .social-icons-container {
+      display: flex;
+      justify-content: center !important;
+      align-items: center;
+      gap: 16px;
+      max-width: 100%;
+      flex-wrap: wrap;
+      margin: 0 auto;
+    }
+
+    .social-box {
+      background-color: #f8fafc;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      width: 95px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1f2937;
+      text-decoration: none;
+      box-sizing: border-box;
+      transition: all 0.25s ease-in-out;
+    }
+
+    .social-box:hover {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+      color: #ff7a00;
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .social-box svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+    }
+
+
+
+    /* --- 9. قسم الفروع والخريطة (Branches & Map) --- */
+    .branches-section {
+      padding: 60px 0;
+      background-color: #F8FAFC;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .branches-section .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    .branches-section .section-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .branches-section .section-title {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #1A202C;
+      margin: 0 0 10px 0;
+      position: relative;
+      display: inline-block;
+    }
+
+    .branches-section .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 4px;
+      background-color: #FF7700;
+      border-radius: 2px;
+    }
+
+    .branches-section .section-desc {
+      font-size: 1rem;
+      color: #718096;
+      margin: 15px 0 0 0;
+    }
+
+    .branches-section .language-section {
+      display: none !important;
+    }
+    .branches-section .language-section.active {
+      display: block !important;
+    }
+
+    #static-map {
+      width: 100%;
+      height: 420px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      border: 1px solid #E2E8F0;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .leaflet-popup-content-wrapper {
+      padding: 0;
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(0, 0, 0, 0.03);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 260px !important;
+    }
+
+    .leaflet-popup-tip {
+      background: #fff;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+    }
+
+    .ABOROBA-popup-card {
+      padding: 20px;
+      background: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    .ABOROBA-popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ABOROBA-popup-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #4CAF50;
+      margin: 0;
+    }
+
+    .ABOROBA-popup-phone {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #0284c7;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      margin-bottom: 15px;
+      direction: ltr;
+    }
+
+    .ABOROBA-popup-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #FF7700;
+      color: #fff !important;
+      padding: 10px 15px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      width: 100%;
+      border: none;
+      transition: background 0.2s ease;
+      box-sizing: border-box;
+    }
+
+    .ABOROBA-popup-btn:hover {
+      background: #e66a00;
+    }
+
+    /* --- 10. قسم الفوتر وبطاقة مطور الموقع (Footer & Developer Card) --- */
+    .site-footer {
+      background-color: var(--color-surface);
+      padding: var(--space-3) 0;
+      border-top: 1px solid var(--color-border-subtle);
+      text-align: center;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .site-footer .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    .footer-text {
+      font-size: 0.95rem;
+      color: var(--color-text-muted);
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-1);
+      flex-wrap: wrap;
+    }
+
+    .developer-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .developer-name {
+      color: var(--color-brand);
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+
+    .whatsapp-hover-card {
+      position: absolute;
+      bottom: 130%;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background-color: #25D366;
+      color: #ffffff !important;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(37, 211, 102, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 100;
+    }
+
+    .whatsapp-hover-card::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px;
+      border-style: solid;
+      border-color: #25D366 transparent transparent transparent;
+    }
+
+    .whatsapp-hover-card .lang-content {
+      display: none !important;
+    }
+    .whatsapp-hover-card .lang-content.active {
+      display: inline !important;
+    }
+
+    .developer-wrapper:hover .whatsapp-hover-card {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .developer-wrapper:hover .developer-name {
+      color: #25D366;
+    }
+
+    /* --- 11. قواعد التجاوب الكامل (Responsive Media Queries) --- */
+    @media (max-width: 992px) {
+      .discover-container,
+      html[dir="rtl"] .discover-container,
+      html[dir="ltr"] .discover-container {
+        flex-direction: column-reverse !important;
+        gap: var(--space-4);
+      }
+
+      .discover-text-col,
+      .discover-image-col {
+        flex: 0 0 100%;
+        width: 100%;
+        justify-content: center !important;
+      }
+
+      .discover-text-col {
+        text-align: center !important;
+      }
+
+      .discover-cta-wrapper {
+        justify-content: center !important;
+      }
+
+      .discover-img-wrapper {
+        max-width: 360px;
+      }
+
+      .packages-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--space-3);
+      }
+
+      .why-ABOROBA-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--space-3);
+        padding: 0 var(--space-3);
+      }
+    }
+
+    @media (max-width: 768px) {
+      /* إخفاء حاوية الديسكتوب بالكامل عند الجوال */
+      .nav-actions.lang-content.active {
+        display: none !important;
+      }
+      .menu-toggle {
+        display: block;
+      }
+      
+      .dropdown-menu.active {
+        display: flex !important;
+      }
+      
+      .hero-title {
+        font-size: 2rem;
+      }
+      .hero-desc {
+        font-size: 1rem;
+      }
+      .hero-actions {
+        flex-direction: column;
+        align-items: center;
+      }
+      .btn-hero-order, .btn-hero-subs {
+        width: 100%;
+        max-width: 320px;
+        justify-content: center;
+      }
+      .hero-features {
+        flex-direction: column;
+        gap: var(--space-2);
+        align-items: center;
+      }
+
+      .order-grid {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .order-card {
+        width: 100%;
+        max-width: 340px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .packages-grid {
+        grid-template-columns: 1fr;
+        padding: 0 var(--space-3);
+      }
+      
+      .package-card {
+        padding: var(--space-4) var(--space-3);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .why-ABOROBA-section {
+        padding: var(--space-4) 0;
+        gap: var(--space-4);
+      }
+
+      .why-ABOROBA-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-3);
+      }
+
+      .feature-card {
+        padding: var(--space-4) var(--space-3);
+      }
+    }
+</style>
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="header-container">
+      
+      <a href="#" class="logo-area">
+        <span class="logo-text">ABOROBA</span>
+        <img class="logo-img" src="lor.png" alt="ABOROBA Logo">
+      </a>
+
+      <div class="nav-actions lang-content active" data-lang="en">
+        <button class="btn-lang" onclick="toggleLanguage()">العربية</button>
+        <a href="#" class="btn-order">
+          <span>Order Now</span>
+          <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
+      </div>
+
+      <div class="nav-actions lang-content" data-lang="ar">
+        <button class="btn-lang" onclick="toggleLanguage()">English</button>
+        <a href="#" class="btn-order">
+          <span>اطلب الآن</span>
+          <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
+      </div>
+
+      <button class="menu-toggle" onclick="toggleMenu()">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--color-gray-900)" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+
+    </div>
+
+    <div class="dropdown-menu lang-content" id="dropdownMenuEn" data-lang="en">
+      <button class="btn-lang" onclick="toggleLanguage(); toggleMenu();">العربية</button>
+      <a href="#" class="btn-order" style="justify-content: center;">
+        <span>Order Now</span>
+        <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </a>
+    </div>
+
+    <div class="dropdown-menu lang-content" id="dropdownMenuAr" data-lang="ar">
+      <button class="btn-lang" onclick="toggleLanguage(); toggleMenu();">English</button>
+      <a href="#" class="btn-order" style="justify-content: center;">
+        <span>اطلب الآن</span>
+        <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </a>
+    </div>
+  </header>
+
+ <div class="hero-wrapper" style="background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920&auto=format&fit=crop') no-repeat center center; background-size: cover; position: relative; overflow: hidden;">
+    
+    <video class="hero-video" autoplay loop muted playsinline webkit-playsinline preload="auto" poster="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920&auto=format&fit=crop" disablePictureInPicture style="position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; object-fit: cover; transform: translate(-50%, -50%); z-index: 1;">
+      <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+      </video>
+    
+    <div class="hero-overlay"></div>
+
+    <section class="hero-content lang-content active" data-lang="en">
+      <div class="badge-location">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <span>Healthy meals · Kuwait</span>
+      </div>
+
+      <h1 class="hero-title">Healthy meals, delivered <span>your way</span></h1>
+      <p class="hero-desc">Daily low-carb plans, flexible restaurant orders, and fast delivery designed for your lifestyle.</p>
+
+      <div class="hero-actions">
+        <a href="#" class="btn-hero-order">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+          <span>Order from Restaurant</span>
+        </a>
+        <a href="#meal-plans" class="btn-hero-subs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span>View Subscription Plans</span>
+        </a>
+      </div>
+
+      <div class="hero-features">
+        <div class="feature-item">
+          <svg width="18" height="18" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--noto" preserveAspectRatio="xMidYMid meet">
+            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+            <g id="SVGRepo_iconCarrier">
+              <path d="M67.47 48.2l-1.11 18.48s3.76 10.64 2.71 25.45c-1.01 14.27-4.8 21.49-5.84 23.99s-3.96 5.63 0 6.88s10.64.63 13.56-.42c2.92-1.04 4.37-6.84 4.8-9.18c1.05-5.79 1.63-16.74-.5-27.54C79.46 77.56 76 63.33 76 63.33L67.47 48.2z" fill="#99c23b"></path>
+              <path d="M66.78 45.4s4.28-13.43 14.12-23.62c9.43-9.76 19.06-12.96 26.78-13.92c8.51-1.06 11.98-.95 13.44.1s.94 2.7.97 4.16c.19 10.44.58 23.97-11.7 36.35c-13.11 13.2-22.45 15.57-32.68 16.62c-10.22 1.04-9.06-3.62-9.06-3.62L66.78 45.4z" fill="#99c23b"></path>
+              <path d="M2.98 37.05c-.37 1.83 9.29 23.31 27.95 30.07c20.09 7.29 39.03 0 39.03 0l1.56-19.34l-4.75-2.38S56.7 34.29 45.51 30.19c-11.6-4.25-24.71-4.58-33.64.19c-5.6 3-8.69 5.7-8.89 6.67z" fill="#99c23b"></path>
+              <path d="M86.68 30.68C77.38 41.7 72.69 52.81 72.2 55.71s1.12 2.78 2.03 1.55c1.64-2.22 7.35-12.37 15.85-22.04c7.36-8.36 18.56-17.4 20.2-19.33c1.02-1.2-.1-2.71-1.64-2.03c-1.54.67-12.45 5.55-21.96 16.82z" fill="#e6dc9f"></path>
+              <path d="M41.43 41c-13.6-4.68-23.55-4.05-25.58-3.37c-2.03.68-1.93 2.9.48 3.19s12.24 1.27 24.56 5.7c13.15 4.74 22.52 11.89 24.17 12.86c1.64.97 2.71-.97 1.26-2.71c-1.11-1.31-9.89-10.51-24.89-15.67z" fill="#e6dc9f"></path>
+            </g>
+          </svg>
+          <span>Low-carb & balanced macros</span>
+        </div>
+        <div class="feature-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+            <g id="SVGRepo_iconCarrier"> 
+              <path d="M21.5 15.5C21.78 15.5 22 15.72 22 16V17C22 18.66 20.66 20 19 20C19 18.35 17.65 17 16 17C14.35 17 13 18.35 13 20H11C11 18.35 9.65 17 8 17C6.35 17 5 18.35 5 20C3.34 20 2 18.66 2 17V15C2 14.45 2.45 14 3 14H12.5C13.88 14 15 12.88 15 11.5V6C15 5.45 15.45 5 16 5H16.84C17.56 5 18.22 5.39 18.58 6.01L19.22 7.13C19.31 7.29 19.19 7.5 19 7.5C17.62 7.5 16.5 8.62 16.5 10V13C16.5 14.38 17.62 15.5 19 15.5H21.5Z" fill="#4caf50"></path>
+              <path d="M8 22C9.10457 22 10 21.1046 10 20C10 18.8954 9.10457 18 8 18C6.89543 18 6 18.8954 6 20C6 21.1046 6.89543 22 8 22Z" fill="#4caf50"></path>
+              <path d="M16 22C17.1046 22 18 21.1046 18 20C18 18.8954 17.1046 18 16 18C14.8954 18 14 18.8954 14 20C14 21.1046 14.8954 22 16 22Z" fill="#4caf50"></path>
+              <path d="M22 12.53V14H19C18.45 14 18 13.55 18 13V10C18 9.45 18.45 9 19 9H20.29L21.74 11.54C21.91 11.84 22 12.18 22 12.53Z" fill="#4caf50"></path> 
+              <path d="M13.08 2H5.69C3.9 2 2.4 3.28 2.07 4.98H6.44C6.82 4.98 7.12 5.29 7.12 5.67C7.12 6.05 6.82 6.35 6.44 6.35H2V7.73H4.6C4.98 7.73 5.29 8.04 5.29 8.42C5.29 8.8 4.98 9.1 4.6 9.1H2V10.48H2.77C3.15 10.48 3.46 10.79 3.46 11.17C3.46 11.55 3.15 11.85 2.77 11.85H2V12.08C2 12.63 2.45 13.08 3 13.08H12.15C13.17 13.08 14 12.25 14 11.23V2.92C14 2.41 13.59 2 13.08 2Z" fill="#4caf50"></path>
+              <path d="M2.07 4.98047H1.92H0.94C0.56 4.98047 0.25 5.29047 0.25 5.67047C0.25 6.05047 0.56 6.35047 0.94 6.35047H1.85H2V5.69047C2 5.45047 2.03 5.21047 2.07 4.98047Z" fill="#4caf50"></path>
+              <path d="M1.85 7.73047H0.94C0.56 7.73047 0.25 8.04047 0.25 8.42047C0.25 8.80047 0.56 9.10047 0.94 9.10047H1.85H2V7.73047H1.85Z" fill="#4caf50"></path>
+              <path d="M1.85 10.4805H0.94C0.56 10.4805 0.25 10.7905 0.25 11.1705C0.25 11.5505 0.56 11.8505 0.94 11.8505H1.85H2V10.4805H1.85Z" fill="#4caf50"></path>
+            </g>
+          </svg>
+          <span>Fast delivery in Kuwait</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="hero-content lang-content" data-lang="ar">
+      <div class="badge-location">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <span>وجبات صحية · الكويت</span>
+      </div>
+
+      <h1 class="hero-title">وجبات صحية، توصل لحد <span>بابك</span></h1>
+      <p class="hero-desc">خطط منخفضة الكربوهيدرات، مرونة في الطلب من المطعم، وتوصيل سريع يناسب روتينك اليومي.</p>
+
+      <div class="hero-actions">
+        <a href="#" class="btn-hero-order">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+          <span>اطلب من المطعم</span>
+        </a>
+        <a href="#meal-plans" class="btn-hero-subs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span>شوف باقات الاشتراك</span>
+        </a>
+      </div>
+
+      <div class="hero-features">
+        <div class="feature-item">
+          <svg width="18" height="18" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--noto" preserveAspectRatio="xMidYMid meet">
+            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+            <g id="SVGRepo_iconCarrier">
+              <path d="M67.47 48.2l-1.11 18.48s3.76 10.64 2.71 25.45c-1.01 14.27-4.8 21.49-5.84 23.99s-3.96 5.63 0 6.88s10.64.63 13.56-.42c2.92-1.04 4.37-6.84 4.8-9.18c1.05-5.79 1.63-16.74-.5-27.54C79.46 77.56 76 63.33 76 63.33L67.47 48.2z" fill="#99c23b"></path>
+              <path d="M66.78 45.4s4.28-13.43 14.12-23.62c9.43-9.76 19.06-12.96 26.78-13.92c8.51-1.06 11.98-.95 13.44.1s.94 2.7.97 4.16c.19 10.44.58 23.97-11.7 36.35c-13.11 13.2-22.45 15.57-32.68 16.62c-10.22 1.04-9.06-3.62-9.06-3.62L66.78 45.4z" fill="#99c23b"></path>
+              <path d="M2.98 37.05c-.37 1.83 9.29 23.31 27.95 30.07c20.09 7.29 39.03 0 39.03 0l1.56-19.34l-4.75-2.38S56.7 34.29 45.51 30.19c-11.6-4.25-24.71-4.58-33.64.19c-5.6 3-8.69 5.7-8.89 6.67z" fill="#99c23b"></path>
+              <path d="M86.68 30.68C77.38 41.7 72.69 52.81 72.2 55.71s1.12 2.78 2.03 1.55c1.64-2.22 7.35-12.37 15.85-22.04c7.36-8.36 18.56-17.4 20.2-19.33c1.02-1.2-.1-2.71-1.64-2.03c-1.54.67-12.45 5.55-21.96 16.82z" fill="#e6dc9f"></path>
+              <path d="M41.43 41c-13.6-4.68-23.55-4.05-25.58-3.37c-2.03.68-1.93 2.9.48 3.19s12.24 1.27 24.56 5.7c13.15 4.74 22.52 11.89 24.17 12.86c1.64.97 2.71-.97 1.26-2.71c-1.11-1.31-9.89-10.51-24.89-15.67z" fill="#e6dc9f"></path>
+            </g>
+          </svg>
+          <span>منخفض الكارب ومتوازن</span>
+        </div>
+        <div class="feature-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+            <g id="SVGRepo_iconCarrier"> 
+              <path d="M21.5 15.5C21.78 15.5 22 15.72 22 16V17C22 18.66 20.66 20 19 20C19 18.35 17.65 17 16 17C14.35 17 13 18.35 13 20H11C11 18.35 9.65 17 8 17C6.35 17 5 18.35 5 20C3.34 20 2 18.66 2 17V15C2 14.45 2.45 14 3 14H12.5C13.88 14 15 12.88 15 11.5V6C15 5.45 15.45 5 16 5H16.84C17.56 5 18.22 5.39 18.58 6.01L19.22 7.13C19.31 7.29 19.19 7.5 19 7.5C17.62 7.5 16.5 8.62 16.5 10V13C16.5 14.38 17.62 15.5 19 15.5H21.5Z" fill="#4caf50"></path>
+              <path d="M8 22C9.10457 22 10 21.1046 10 20C10 18.8954 9.10457 18 8 18C6.89543 18 6 18.8954 6 20C6 21.1046 6.89543 22 8 22Z" fill="#4caf50"></path>
+              <path d="M16 22C17.1046 22 18 21.1046 18 20C18 18.8954 17.1046 18 16 18C14.8954 18 14 18.8954 14 20C14 21.1046 14.8954 22 16 22Z" fill="#4caf50"></path>
+              <path d="M22 12.53V14H19C18.45 14 18 13.55 18 13V10C18 9.45 18.45 9 19 9H20.29L21.74 11.54C21.91 11.84 22 12.18 22 12.53Z" fill="#4caf50"></path> 
+              <path d="M13.08 2H5.69C3.9 2 2.4 3.28 2.07 4.98H6.44C6.82 4.98 7.12 5.29 7.12 5.67C7.12 6.05 6.82 6.35 6.44 6.35H2V7.73H4.6C4.98 7.73 5.29 8.04 5.29 8.42C5.29 8.8 4.98 9.1 4.6 9.1H2V10.48H2.77C3.15 10.48 3.46 10.79 3.46 11.17C3.46 11.55 3.15 11.85 2.77 11.85H2V12.08C2 12.63 2.45 13.08 3 13.08H12.15C13.17 13.08 14 12.25 14 11.23V2.92C14 2.41 13.59 2 13.08 2Z" fill="#4caf50"></path>
+              <path d="M2.07 4.98047H1.92H0.94C0.56 4.98047 0.25 5.29047 0.25 5.67047C0.25 6.05047 0.56 6.35047 0.94 6.35047H1.85H2V5.69047C2 5.45047 2.03 5.21047 2.07 4.98047Z" fill="#4caf50"></path>
+              <path d="M1.85 7.73047H0.94C0.56 7.73047 0.25 8.04047 0.25 8.42047C0.25 8.80047 0.56 9.10047 0.94 9.10047H1.85H2V7.73047H1.85Z" fill="#4caf50"></path>
+              <path d="M1.85 10.4805H0.94C0.56 10.4805 0.25 10.7905 0.25 11.1705C0.25 11.5505 0.56 11.8505 0.94 11.8505H1.85H2V10.4805H1.85Z" fill="#4caf50"></path>
+            </g>
+          </svg>
+          <span>توصيل سريع في الكويت</span>
+        </div>
+      </div>
+    </section>
+</div>
+
+<section class="discover-section">
+  <div class="discover-container">
+    
+    <div class="discover-text-col lang-content" data-lang="ar">
+      <div class="discover-header">
+        <h2 class="discover-main-title">اكتشف أبو روبا</h2>
+        <p class="discover-sub-title">اعرف أكثر عن فكرتنا ووجباتنا وليه ناس كتير بتختار ABOROBA.</p>
+      </div>
+      
+      <div class="discover-blocks">
+        <div class="discover-block-item">
+          <span class="discover-block-label">عن أبو روبا</span>
+          <p class="discover-block-p">تأسست شركة لوكارب للوجبات الصحية عام 2015 وتختص بتقديم وجبات صحية متوازنة عالية الجودة بطعم مميز وتنوع يناسب مختلف الاحتياجات. نعتمد على مكونات طبيعية طازجة وعضوية، ونلتزم بأفضل ممارسات التحضير والتغليف للحفاظ على الجودة والنضارة. نوفر لوكارب خدمة توصيل سريعة للمنازل والمكاتب والمؤسسات، ونمتلك مطبخاً مركزياً مجهزاً بالكامل وثلاثة فروع مطاعم مما جعلها من الشركات الرائدة في مجال الوجبات الصحية في الكويت.</p>
+        </div>
+        
+        <div class="discover-block-item">
+          <span class="discover-block-label">رؤيتنا</span>
+          <p class="discover-block-p">نقدم لوكارب وجبات صحية متوازنة ولذيذة تدعم نمط الحياة الصحي، مع التركيز على الجودة والسعر المناسب ونشر الوعي بالتغذية السليمة. ونسعى لأن نكون من الشركات الرائدة في مجال الأكل الصحي في الكويت والمنطقة.</p>
+        </div>
+      </div>
+
+      <div class="discover-cta-wrapper">
+        <a href="#" class="btn-discover-more">
+          <span>معرفة المزيد</span>
+          <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="discover-text-col lang-content active" data-lang="en">
+      <div class="discover-header">
+        <h2 class="discover-main-title">Discover ABOROBA</h2>
+        <p class="discover-sub-title">Learn more about our concept, our meals, and why people choose ABOROBA.</p>
+      </div>
+      
+      <div class="discover-blocks">
+        <div class="discover-block-item">
+          <span class="discover-block-label">About ABOROBA</span>
+          <p class="discover-block-p">Established in 2015, ABOROBA Healthy Meals Company specializes in providing high-quality, nutritious, and flavorful meals made from fresh, natural, and organic ingredients. The company follows best practices in meal preparation, packaging, and distribution to ensure freshness and fast delivery to homes, offices, and institutions. With a fully equipped central kitchen and three restaurant branches, ABOROBA has grown rapidly and is now one of the leading healthy meal providers in Kuwait.</p>
+        </div>
+        
+        <div class="discover-block-item">
+          <span class="discover-block-label">Our Vision</span>
+          <p class="discover-block-p">ABOROBA offers healthy, balanced, and tasty meals designed to support a healthy lifestyle. The company focuses on quality, affordability, and raising awareness about proper nutrition, with the goal of becoming a leading healthy food provider in Kuwait and the region.</p>
+        </div>
+      </div>
+
+      <div class="discover-cta-wrapper">
+        <a href="#" class="btn-discover-more">
+          <span>Interested To Know More</span>
+          <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="discover-image-col">
+      <div class="discover-img-wrapper">
+        <img src="Image.jpeg" alt="Discover ABOROBA">
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="packages-section">
+  
+  <div class="packages-header lang-content" data-lang="ar">
+    <h2 class="packages-main-title">باقاتنا</h2>
+    <p class="packages-sub-title">اختر الباقة اللي تتناسب مع أهدافك الصحية والرياضية.</p>
+  </div>
+
+  <div class="packages-header lang-content active" data-lang="en">
+    <h2 class="packages-main-title">Our Packages</h2>
+    <p class="packages-sub-title">Choose the package that best fits your health and fitness goals.</p>
+  </div>
+
+
+  <div class="packages-grid">
+
+    <div class="package-card">
+      <div class="package-icon-wrapper icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"></path><path d="M18 8h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4"></path><circle cx="7.5" cy="12" r="2.5"></circle></svg>
+      </div>
+      
+      <div class="package-card-content lang-content" data-lang="ar">
+        <h3 class="package-card-title">باقة خسارة الوزن</h3>
+        <p class="package-card-desc">مصممة للي حاب ينزل وزنه بدون حرمان، وجبات متوازنة، سعرات محسوبة، ونتائج واقعية تقدر تحافظ عليها.</p>
+      </div>
+
+      <div class="package-card-content lang-content active" data-lang="en">
+        <h3 class="package-card-title">Weight Loss Package</h3>
+        <p class="package-card-desc">Designed for those who want to lose weight without deprivation. Balanced meals, calculated calories, and sustainable results.</p>
+      </div>
+    </div>
+
+    <div class="package-card">
+      <div class="package-icon-wrapper icon-orange">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M3 9v6M21 9v6"></path></svg>
+      </div>
+      
+      <div class="package-card-content lang-content" data-lang="ar">
+        <h3 class="package-card-title">باقة اللياقة</h3>
+        <p class="package-card-desc">مخصصة للي يتمرن ويبغى أداء أعلى، بروتين عالي، طاقة ثابتة، ودعم حقيقي لبناء العضلات.</p>
+      </div>
+
+      <div class="package-card-content lang-content active" data-lang="en">
+        <h3 class="package-card-title">Fitness Package</h3>
+        <p class="package-card-desc">Tailored for active individuals seeking peak performance. High protein, steady energy, and real muscle-building support.</p>
+      </div>
+    </div>
+
+    <div class="package-card">
+      <div class="package-icon-wrapper icon-blue">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </div>
+      
+      <div class="package-card-content lang-content" data-lang="ar">
+        <h3 class="package-card-title">صمّم باقتك بنفسك</h3>
+        <p class="package-card-desc">أنت تختار عدد الوجبات ونوعها، ونحن نجهزها حسب احتياجك وأهدافك.</p>
+      </div>
+
+      <div class="package-card-content lang-content active" data-lang="en">
+        <h3 class="package-card-title">Customize Your Plan</h3>
+        <p class="package-card-desc">You choose the number and types of meals, and we prepare them perfectly to match your needs and goals.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<section class="why-ABOROBA-section">
+  
+  <div class="section-title-wrapper lang-content" data-lang="ar">
+    <h2 class="section-main-title">لماذا أبو روبا؟</h2>
+    <p class="section-sub-title">اكتشف ما يجعل خدمتنا مميزة وموثوقة من قبل الآلاف.</p>
+  </div>
+
+  <div class="section-title-wrapper lang-content active" data-lang="en">
+    <h2 class="section-main-title">Why ABOROBA?</h2>
+    <p class="section-sub-title">Discover what makes our service different and trusted by thousands.</p>
+  </div>
+
+  <div class="why-ABOROBA-grid lang-content" data-lang="ar">
+    
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="15" y2="22"></line><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="10" x2="16" y2="18"></line></svg>
+      </div>
+      <h3 class="feature-title">سعرات وماكروز محسوبة بدقة</h3>
+      <p class="feature-desc">كل وجبة تقاس بعناية فائقة لتطابق احتياجاتك الغذائية تماماً.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M3 9v6M21 9v6"></path></svg>
+      </div>
+      <h3 class="feature-title">وجبات عالية البروتين لنزول الوزن وبناء العضلات</h3>
+      <p class="feature-desc">ادعم أهدافك الرياضية والبدنية بمصادر بروتين عالية الجودة.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      </div>
+      <h3 class="feature-title">اشتراكات شهرية مرنة</h3>
+      <p class="feature-desc">اختر، أوقف مؤقتاً، أو عدّل خطتك في أي وقت ليناسب جدولك الخاص.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+      </div>
+      <h3 class="feature-title">حرية كاملة في اختيار وجباتك يومياً</h3>
+      <p class="feature-desc">حدد ما تحبه من منيو كامل ومتنوع ومتجدد كل يوم.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+      </div>
+      <h3 class="feature-title">جودة ثابتة مع توصيل يومي</h3>
+      <p class="feature-desc">وجبات طازجة ولذيذة تصل إلى باب بيتك أو عملك يومياً.</p>
+    </div>
+
+  </div>
+
+  <div class="why-ABOROBA-grid lang-content active" data-lang="en">
+    
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="15" y2="22"></line><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="10" x2="16" y2="18"></line></svg>
+      </div>
+      <h3 class="feature-title">Precisely calculated calories and macros</h3>
+      <p class="feature-desc">Every meal is carefully measured to match your nutritional needs.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M3 9v6M21 9v6"></path></svg>
+      </div>
+      <h3 class="feature-title">High-protein meals for weight loss and muscle building</h3>
+      <p class="feature-desc">Support your fitness goals with quality protein sources.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      </div>
+      <h3 class="feature-title">Flexible monthly subscriptions</h3>
+      <p class="feature-desc">Choose, pause, or modify your plan anytime to fit your schedule.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+      </div>
+      <h3 class="feature-title">Full freedom to choose your meals daily</h3>
+      <p class="feature-desc">Select what you like from our diverse menu every day.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon icon-green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+      </div>
+      <h3 class="feature-title">Consistent quality with daily delivery</h3>
+      <p class="feature-desc">Fresh, delicious meals delivered to your door every day.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="order-methods-section">
+  <div class="section-title-wrapper lang-content" data-lang="ar">
+    <h2 class="section-main-title">اطلب بالطريقة اللي تريحك</h2>
+    <p class="section-sub-title">اختر الطريقة الأنسب لنمط حياتك.</p>
+  </div>
+
+  <div class="order-grid lang-content" data-lang="ar">
+    <div class="order-card">
+      <h3 class="order-card-title">الطلب من المطعم</h3>
+      <div class="order-card-icon">
+        <img src="lor.png" alt="ABOROBA Restaurant" class="restaurant-logo">
+      </div>
+      <p class="order-card-desc">اطلب مباشرة من مطعم لوكارب</p>
+    </div>
+
+    <div class="order-card">
+      <h3 class="order-card-title">الاشتراك من خلال التطبيق</h3>
+      <div class="app-badges">
+        <a href="#" class="app-badge"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Google Play"></a>
+        <a href="#" class="app-badge"><img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="App Store"></a>
+      </div>
+      <p class="order-card-desc">حمّل التطبيق وإدار اشتراكك بسهولة</p>
+    </div>
+
+   <div class="order-card">
+  <h3 class="order-card-title">الطلب من خلال خدمة العملاء</h3>
+  <div class="contact-icons">
+    
+    <a href="#" class="contact-icon icon-phone">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+      </svg>
+    </a>
+
+    <a href="#" class="contact-icon icon-whatsapp">
+      <svg height="200px" width="200px" version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="#000000">
+        <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+        <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
+        <g id="SVGRepo_iconCarrier">
+          <circle style="fill:#75B73B;" cx="256" cy="256" r="256"></circle>
+          <path style="fill:#75B73B;" d="M360.241,151.826c-14.843-3.712-36.671-16.532-50.8-21.671 c-55.165-17.239-129.293-3.448-149.98,60.337c-1.724,1.724-5.172,1.724-6.896,1.724c-41.374,48.269-13.791,106.882-17.239,160.323 c-1.177,18.839-11.083,35.497-23.831,49.588l107.282,107.17C230.931,511.067,243.355,512,256,512 c126.436,0,231.452-91.665,252.247-212.161L360.241,151.826z"></path>
+          <g>
+            <path style="fill:#FFFFFF;" d="M248.837,108.447c-78.029,3.712-139.604,68.696-139.369,146.811 c0.072,23.792,5.816,46.249,15.95,66.095l-15.557,75.514c-0.841,4.086,2.843,7.663,6.901,6.701l73.995-17.53 c19.011,9.471,40.364,14.939,62.962,15.284c79.753,1.219,146.251-62.105,148.74-141.829 C405.121,174.035,334.591,104.362,248.837,108.447L248.837,108.447z M337.13,335.936c-21.669,21.669-50.483,33.604-81.13,33.604 c-17.944,0-35.126-4.027-51.066-11.966l-10.302-5.134l-45.37,10.747l9.549-46.356l-5.075-9.943 c-8.276-16.206-12.472-33.728-12.472-52.084c0-30.648,11.935-59.459,33.604-81.13c21.476-21.478,50.759-33.604,81.134-33.604 c30.644,0,59.458,11.935,81.127,33.604c21.669,21.669,33.604,50.483,33.604,81.127C370.735,285.177,358.607,314.459,337.13,335.936 L337.13,335.936z"></path>
+            <path style="fill:#FFFFFF;" d="M327.115,286.582l-28.384-8.149c-3.729-1.069-7.749-0.01-10.468,2.76l-6.942,7.07 c-2.926,2.984-7.366,3.941-11.24,2.374c-13.427-5.434-41.672-30.548-48.881-43.106c-2.084-3.624-1.739-8.152,0.817-11.462 l6.058-7.839c2.374-3.07,2.874-7.197,1.305-10.747l-11.941-27.008c-2.86-6.468-11.126-8.352-16.527-3.784 c-7.921,6.701-17.32,16.88-18.461,28.16c-2.015,19.887,6.515,44.954,38.762,75.055c37.257,34.778,67.094,39.369,86.523,34.664 c11.019-2.667,19.825-13.365,25.379-22.126C336.906,296.467,333.91,288.535,327.115,286.582L327.115,286.582z"></path>
+          </g>
+          <g>
+            <path style="fill:#FFFFFF;" d="M356.004,147.708l-22.223,22.778c1.131,1.045,2.257,2.096,3.351,3.191 c21.67,21.669,33.604,50.483,33.604,81.127c0,30.375-12.128,59.656-33.604,81.134c-21.669,21.669-50.483,33.604-81.13,33.604 c-17.944,0-35.125-4.027-51.066-11.966l-10.302-5.134l-45.37,10.747l0.938-4.553l-40.174,41.172 c0.886,2.663,3.705,4.475,6.734,3.758l73.995-17.53c19.011,9.471,40.364,14.939,62.962,15.284 c79.753,1.219,146.253-62.105,148.74-141.829C403.834,215.357,385.686,175.435,356.004,147.708z"></path>
+            <path style="fill:#FFFFFF;" d="M327.115,286.582l-28.384-8.149c-3.729-1.069-7.749-0.01-10.468,2.76l-6.942,7.07 c-2.926,2.984-7.366,3.941-11.24,2.374c-7.756-3.139-20.451-12.845-31.185-22.904l-19.732,20.225 c0.677,0.648,1.352,1.295,2.05,1.948c37.257,34.778,67.094,39.369,86.523,34.664c11.019-2.667,19.825-13.365,25.379-22.126 C336.906,296.467,333.91,288.535,327.115,286.582z"></path>
+          </g>
+        </g>
+      </svg>
+    </a>
+
+  </div>
+  <p class="order-card-desc">تواصل معنا مباشرة للمساعدة</p>
+</div>
+  </div>
+
+  <div class="section-title-wrapper lang-content active" data-lang="en">
+    <h2 class="section-main-title">Order the Way That Suits You</h2>
+    <p class="section-sub-title">Choose the best method for your lifestyle.</p>
+  </div>
+
+  <div class="order-grid lang-content active" data-lang="en">
+    <div class="order-card">
+      <h3 class="order-card-title">Order via Customer Service</h3>
+      <div class="contact-icons">
+        <a href="#" class="contact-icon icon-whatsapp">
+          <svg height="200px" width="200px" version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <circle style="fill:#75B73B;" cx="256" cy="256" r="256"></circle> <path style="fill:#75B73B;" d="M360.241,151.826c-14.843-3.712-36.671-16.532-50.8-21.671 c-55.165-17.239-129.293-3.448-149.98,60.337c-1.724,1.724-5.172,1.724-6.896,1.724c-41.374,48.269-13.791,106.882-17.239,160.323 c-1.177,18.839-11.083,35.497-23.831,49.588l107.282,107.17C230.931,511.067,243.355,512,256,512 c126.436,0,231.452-91.665,252.247-212.161L360.241,151.826z"></path> <g> <path style="fill:#FFFFFF;" d="M248.837,108.447c-78.029,3.712-139.604,68.696-139.369,146.811 c0.072,23.792,5.816,46.249,15.95,66.095l-15.557,75.514c-0.841,4.086,2.843,7.663,6.901,6.701l73.995-17.53 c19.011,9.471,40.364,14.939,62.962,15.284c79.753,1.219,146.251-62.105,148.74-141.829 C405.121,174.035,334.591,104.362,248.837,108.447L248.837,108.447z M337.13,335.936c-21.669,21.669-50.483,33.604-81.13,33.604 c-17.944,0-35.126-4.027-51.066-11.966l-10.302-5.134l-45.37,10.747l9.549-46.356l-5.075-9.943 c-8.276-16.206-12.472-33.728-12.472-52.084c0-30.648,11.935-59.459,33.604-81.13c21.476-21.478,50.759-33.604,81.134-33.604 c30.644,0,59.458,11.935,81.127,33.604c21.669,21.669,33.604,50.483,33.604,81.127C370.735,285.177,358.607,314.459,337.13,335.936 L337.13,335.936z"></path> <path style="fill:#FFFFFF;" d="M327.115,286.582l-28.384-8.149c-3.729-1.069-7.749-0.01-10.468,2.76l-6.942,7.07 c-2.926,2.984-7.366,3.941-11.24,2.374c-13.427-5.434-41.672-30.548-48.881-43.106c-2.084-3.624-1.739-8.152,0.817-11.462 l6.058-7.839c2.374-3.07,2.874-7.197,1.305-10.747l-11.941-27.008c-2.86-6.468-11.126-8.352-16.527-3.784 c-7.921,6.701-17.32,16.88-18.461,28.16c-2.015,19.887,6.515,44.954,38.762,75.055c37.257,34.778,67.094,39.369,86.523,34.664 c11.019-2.667,19.825-13.365,25.379-22.126C336.906,296.467,333.91,288.535,327.115,286.582L327.115,286.582z"></path> </g> <g> <path style="fill:#FFFFFF;" d="M356.004,147.708l-22.223,22.778c1.131,1.045,2.257,2.096,3.351,3.191 c21.67,21.669,33.604,50.483,33.604,81.127c0,30.375-12.128,59.656-33.604,81.134c-21.669,21.669-50.483,33.604-81.13,33.604 c-17.944,0-35.125-4.027-51.066-11.966l-10.302-5.134l-45.37,10.747l0.938-4.553l-40.174,41.172 c0.886,2.663,3.705,4.475,6.734,3.758l73.995-17.53c19.011,9.471,40.364,14.939,62.962,15.284 c79.753,1.219,146.253-62.105,148.74-141.829C403.834,215.357,385.686,175.435,356.004,147.708z"></path> <path style="fill:#FFFFFF;" d="M327.115,286.582l-28.384-8.149c-3.729-1.069-7.749-0.01-10.468,2.76l-6.942,7.07 c-2.926,2.984-7.366,3.941-11.24,2.374c-7.756-3.139-20.451-12.845-31.185-22.904l-19.732,20.225 c0.677,0.648,1.352,1.295,2.05,1.948c37.257,34.778,67.094,39.369,86.523,34.664c11.019-2.667,19.825-13.365,25.379-22.126 C336.906,296.467,333.91,288.535,327.115,286.582z"></path> </g> </g></svg>
+        </a>
+        <a href="#" class="contact-icon icon-phone">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+        </svg>
+        </a>
+      </div>
+      <p class="order-card-desc">Contact us directly for assistance</p>
+    </div>
+
+    <div class="order-card">
+      <h3 class="order-card-title">Subscribe via App</h3>
+      <div class="app-badges">
+        <a href="#" class="app-badge"><img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="App Store"></a>
+        <a href="#" class="app-badge"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Google Play"></a>
+      </div>
+      <p class="order-card-desc">Download the app and manage your subscription easily</p>
+    </div>
+
+    <div class="order-card">
+      <h3 class="order-card-title">Order from Restaurant</h3>
+      <div class="order-card-icon">
+        <img src="lor.png" alt="ABOROBA Restaurant" class="restaurant-logo">
+      </div>
+      <p class="order-card-desc">Order directly from ABOROBA restaurant</p>
+    </div>
+  </div>
+</section>
+
+<section class="social-media-section">
+  <div class="section-title-wrapper lang-content" data-lang="ar">
+    <h2 class="social-main-title">تابعنا على مواقع التواصل الاجتماعي</h2>
+  </div>
+  <div class="section-title-wrapper lang-content active" data-lang="en">
+    <h2 class="social-main-title">Follow Us on Social Media</h2>
+  </div>
+
+ <div class="social-icons-container">
+    <a href="#" class="social-box">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
+    </a>
+    
+    <a href="#" class="social-box">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+    </a>
+    
+    <a href="#" class="social-box">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z M4 20l6.768 -6.768 M20 4l-6.768 6.768"></path></svg>
+    </a>
+    
+    <a href="#" class="social-box active-instagram">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+    </a>
+</div>
+</section>
+
+
+ <section class="branches-section">
+  <div class="container">
+    <header class="section-header" data-aos="fade-up">
+      <div class="language-section active" data-lang="en">
+        <h2 class="section-title">Our branches</h2>
+        <p class="section-desc">Find us on the map and visit your nearest branch.</p>
+      </div>
+      <div class="language-section" data-lang="ar">
+        <h2 class="section-title">فروعنا</h2>
+        <p class="section-desc">اعرف مكاننا على الخريطة وزور أقرب فرع ليك.</p>
+      </div>
+    </header>
+    <div id="static-map"></div>
+  </div>
+</section>
+
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-text">
+      <span class="lang-content" data-lang="ar">جميع الحقوق محفوظة © 2026 لصالح</span>
+      <span class="lang-content active" data-lang="en">All Rights Reserved © 2026 Developed by</span>
+      
+      <div class="developer-wrapper">
+        <span class="developer-name">Abo ROBA</span>
+        
+        <a href="https://wa.me/963935116404" target="_blank" class="whatsapp-hover-card" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" style="vertical-align: middle;">
+            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.5-5.729-1.452L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.742.002-2.602-1.01-5.05-2.85-6.892-1.84-1.842-4.29-2.856-6.896-2.858-5.442 0-9.869 4.372-9.873 9.746-.002 1.745.474 3.447 1.378 4.954l-.992 3.627 3.744-.966zm11.233-7.148c-.297-.149-1.758-.868-2.031-.967-.272-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+          </svg>
+          <span class="lang-content" data-lang="ar">تواصل واتساب</span>
+          <span class="lang-content active" data-lang="en">Contact via WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+ // تهيئة الخريطة وتحديد نقطة السنتر الافتراضية للكويت
+  var map = L.map('static-map').setView([29.3759, 47.9774], 10);
+  
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // تخصيص أيقونة المؤشر (Marker) بشعار أبو روبا
+  var ABOROBAIcon = L.icon({
+    iconUrl: 'lor.png',
+    iconSize: [46, 46],
+    iconAnchor: [23, 46],
+    popupAnchor: [0, -40]
+  });
+
+  // مصفوفة بيانات الفروع
+  var branches = [
+    { name: "ABOROBA – صباح السالم", lat: 29.2632054, lng: 48.0824747, phone: "65558200", link: "https://maps.google.com/?q=29.2632054,48.0824747" },
+    { name: "ABOROBA الجابرية", lat: 29.3205426, lng: 48.0163998, phone: "65558202", link: "https://maps.google.com/?q=29.3205426,48.0163998" },
+    { name: "ABOROBA المهبولة", lat: 29.1463688, lng: 48.1253259, phone: "65558017", link: "https://maps.google.com/?q=29.1463688,48.1253259" },
+    { name: "ABOROBA الجهراء", lat: 29.3409673, lng: 47.6720134, phone: "67086083", link: "https://maps.google.com/?q=29.3409673,47.6720134" },
+    { name: "ABOROBA العارضية", lat: 29.2968295, lng: 47.9124648, phone: "60976125", link: "https://maps.google.com/?q=29.2968295,47.9124648" }
+  ];
+
+  var bounds = [];
+
+  // المرور على الفروع وإضافتها كـ Markers على الخريطة
+  branches.forEach(function (branch) {
+    var marker = L.marker([branch.lat, branch.lng], { icon: ABOROBAIcon }).addTo(map);
+    
+    // تم هنا استبدال أيقونات Font Awesome بأكواد SVG مدمجة بنفس الألوان والأحجام تماماً
+    var popupContent = `
+      <div class="ABOROBA-popup-card">
+        <div class="ABOROBA-popup-header">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#4CAF50" style="vertical-align: middle;">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
+          <h3 class="ABOROBA-popup-title" style="margin-left: 5px; display: inline-block;">${branch.name}</h3>
+        </div>
+        <a href="tel:${branch.phone}" class="ABOROBA-popup-phone">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;">
+  <path d="M16.5562 12.9062L16.1007 13.359C16.1007 13.359 15.0181 14.4355 12.0631 11.4972C9.10812 8.55901 10.1907 7.48257 10.1907 7.48257L10.4775 7.19738C11.1841 6.49484 11.2507 5.36691 10.6342 4.54348L9.37326 2.85908C8.61028 1.83992 7.13596 1.70529 6.26145 2.57483L4.69185 4.13552C4.25823 4.56668 3.96765 5.12559 4.00289 5.74561C4.09304 7.33182 4.81071 10.7447 8.81536 14.7266C13.0621 18.9492 17.0468 19.117 18.6763 18.9651C19.1917 18.9171 19.6399 18.6546 20.0011 18.2954L21.4217 16.883C22.3806 15.9295 22.1102 14.2949 20.8833 13.628L18.9728 12.5894C18.1672 12.1515 17.1858 12.2801 16.5562 12.9062Z" fill="#0284c7"></path>
+</svg>
+          <span dir="ltr">${branch.phone}</span>
+        </a>
+        <a href="${branch.link}" target="_blank" class="ABOROBA-popup-btn" rel="noopener">
+          <span class="language-section active" data-lang="en">Open in Google Maps</span>
+          <span class="language-section" data-lang="ar">فتح في خرائط جوجل</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffffff" style="vertical-align: middle; margin-left: 5px;">
+            <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+          </svg>
+        </a>
+      </div>
+    `;
+    
+    marker.bindPopup(popupContent);
+    bounds.push([branch.lat, branch.lng]);
+  });
+
+  // احتواء الخريطة تلقائياً لتبقّي جميع المؤشرات ظاهرة داخل الشاشة فور التحميل
+  if (bounds.length) {
+    map.fitBounds(bounds, { padding: [40, 40] });
+  }
+</script>
+
+
+  <script>
+    function toggleLanguage() {
+      const html = document.documentElement;
+      const currentLang = html.getAttribute('lang');
+      const nextLang = currentLang === 'ar' ? 'en' : 'ar';
+      const dir = nextLang === 'ar' ? 'rtl' : 'ltr';
+
+      html.setAttribute('lang', nextLang);
+      html.setAttribute('dir', dir);
+
+      document.querySelectorAll('.lang-content').forEach(element => {
+        if (element.getAttribute('data-lang') === nextLang) {
+          element.classList.add('active');
+        } else {
+          element.classList.remove('active');
+        }
+      });
+    }
+
+    function toggleMenu() {
+      const html = document.documentElement;
+      const currentLang = html.getAttribute('lang');
+      
+      const targetMenuId = currentLang === 'ar' ? 'dropdownMenuAr' : 'dropdownMenuEn';
+      const activeMenu = document.getElementById(targetMenuId);
+      
+      document.querySelectorAll('.dropdown-menu').forEach(menu => {
+        if(menu.id !== targetMenuId) menu.classList.remove('active');
+      });
+
+      activeMenu.classList.toggle('active');
+    }
+
+   
+  </script>
+
+ 
+</body>
+</html>
